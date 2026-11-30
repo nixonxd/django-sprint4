@@ -22,16 +22,20 @@ def visible_posts(user=None):
     ).filter(visible)
 
 
-def post_page(request, posts):
-    posts = posts.annotate(comment_count=Count('comments')).order_by(
+def posts_for_list(user=None):
+    posts = visible_posts(user)
+    return posts.annotate(comment_count=Count('comments')).order_by(
         '-pub_date', '-pk',
     )
+
+
+def post_page(request, posts):
     return Paginator(posts, POSTS_PER_PAGE).get_page(request.GET.get('page'))
 
 
 def index(request):
     return render(request, 'blog/index.html', {
-        'page_obj': post_page(request, visible_posts()),
+        'page_obj': post_page(request, posts_for_list()),
     })
 
 
@@ -39,7 +43,7 @@ def category_posts(request, category_slug):
     category = get_object_or_404(
         Category, slug=category_slug, is_published=True,
     )
-    posts = visible_posts().filter(category=category)
+    posts = posts_for_list().filter(category=category)
     return render(request, 'blog/category.html', {
         'category': category, 'page_obj': post_page(request, posts),
     })
@@ -47,7 +51,7 @@ def category_posts(request, category_slug):
 
 def profile(request, username):
     author = get_object_or_404(User, username=username)
-    posts = visible_posts(request.user).filter(author=author)
+    posts = posts_for_list(request.user).filter(author=author)
     return render(request, 'blog/profile.html', {
         'profile': author, 'page_obj': post_page(request, posts),
     })
